@@ -9,7 +9,6 @@ real observations after ~20-50 data points (depending on confidence).
 
 from __future__ import annotations
 
-import math
 
 from .posterior import NormalGammaPosterior
 
