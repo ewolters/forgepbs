@@ -78,6 +78,7 @@ class BeliefChart:
         self._suff_stats: list[NormalGammaPosterior] = [base.copy()]
         self._log_R: list[float] = [0.0]  # log P(r_t | x_1:t)
         self._t = 0
+        self._map_run_prev = 0
         self._points: list[BeliefPoint] = []
         self._changepoints: list[ChangePoint] = []
 
@@ -127,8 +128,9 @@ class BeliefChart:
                 s.beta = s.beta * ratio
             if self.beta_robustness > 0:
                 w = float(weights[r])
-                s.kappa = min(s.kappa + w, s._KAPPA_MAX)
-                s.mu = (s.kappa * s.mu + w * x) / (s.kappa + w) if (s.kappa + w) > 0 else s.mu
+                kappa_old = s.kappa
+                s.mu = (kappa_old * s.mu + w * x) / (kappa_old + w) if (kappa_old + w) > 0 else s.mu
+                s.kappa = min(kappa_old + w, s._KAPPA_MAX)
             else:
                 s.update_single(x)
             new_suff.append(s)
@@ -138,13 +140,19 @@ class BeliefChart:
         self._t += 1
 
         # Extract results
-        # Shift probability = 1 - P(longest run continues)
-        # new_log_R[-1] is the log probability of the most recent (longest) run length.
-        # If the process hasn't shifted, this run length has high probability.
-        # shift_prob = 1 - exp(log_R[-1]) gives P(not in the longest run) = P(shifted).
-        shift_prob = 1.0 - math.exp(new_log_R[-1]) if len(new_log_R) > 1 else 0.0
+        # Shift probability = P(r_t < MAP_prev | data_1:t).
+        # When the run-length distribution resets (mass moves from long runs
+        # to short runs), this spikes. Once the new regime establishes itself
+        # and its run length grows past the cutoff, it drops back down.
+        map_prev = self._map_run_prev
+        cutoff = max(2, map_prev)
+        if cutoff < len(new_log_R):
+            shift_prob = sum(math.exp(lr) for lr in new_log_R[:cutoff])
+        else:
+            shift_prob = 0.0
         shift_prob = float(np.clip(shift_prob, 0.0, 1.0))
         map_run = int(np.argmax(new_log_R))
+        self._map_run_prev = map_run
         regime_post = self._suff_stats[map_run] if map_run < len(self._suff_stats) else self._suff_stats[0]
 
         if shift_prob >= self.signal_threshold:
