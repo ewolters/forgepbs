@@ -75,9 +75,9 @@ class NormalGammaPosterior:
 
     @property
     def variance_estimate(self) -> float:
-        """E[σ²] = β / (α - 1). Returns inf if α ≤ 1."""
+        """E[σ²] = β / (α - 1). Falls back to MAP β/(α+1) if α ≤ 1."""
         if self.alpha <= 1:
-            return float("inf")
+            return self.beta / (self.alpha + 1) if self.alpha > 0 else self.beta
         return self.beta / (self.alpha - 1)
 
     @property
