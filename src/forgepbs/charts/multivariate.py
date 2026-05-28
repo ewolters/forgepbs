@@ -146,12 +146,15 @@ class MultivariateMonitor:
         self._n += 1
         p = self.posterior.p
 
-        # Compute T² BEFORE updating (test against prior belief)
+        # Compute T² BEFORE updating (test against posterior predictive)
         diff = x - self.posterior.mu
         cov_est = self.posterior.covariance_estimate
+        # Scale by (kappa+1)/kappa for predictive covariance (accounts for mean uncertainty)
+        pred_scale = (self.posterior.kappa + 1) / max(self.posterior.kappa, 1e-10)
+        pred_cov = pred_scale * cov_est
 
         try:
-            cov_inv = np.linalg.inv(cov_est)
+            cov_inv = np.linalg.inv(pred_cov)
             t2 = float(diff @ cov_inv @ diff)
             mahal = math.sqrt(max(0, t2))
         except np.linalg.LinAlgError:

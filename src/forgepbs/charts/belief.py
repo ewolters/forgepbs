@@ -129,8 +129,12 @@ class BeliefChart:
             if self.beta_robustness > 0:
                 w = float(weights[r])
                 kappa_old = s.kappa
-                s.mu = (kappa_old * s.mu + w * x) / (kappa_old + w) if (kappa_old + w) > 0 else s.mu
+                mu_old = s.mu
+                s.mu = (kappa_old * mu_old + w * x) / (kappa_old + w) if (kappa_old + w) > 0 else mu_old
                 s.kappa = min(kappa_old + w, s._KAPPA_MAX)
+                # Also update alpha/beta (variance posterior) with DPD weight
+                s.alpha = s.alpha + w * 0.5
+                s.beta = s.beta + w * 0.5 * kappa_old * (x - mu_old) ** 2 / (kappa_old + w)
             else:
                 s.update_single(x)
             new_suff.append(s)
