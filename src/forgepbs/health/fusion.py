@@ -125,7 +125,9 @@ def probabilistic_alarm(
     ec_ignore = p * cost_miss
     ec_investigate = (1 - p) * cost_false_alarm + cost_investigation
 
-    threshold = (cost_false_alarm + cost_investigation) / (cost_miss + cost_false_alarm) if (cost_miss + cost_false_alarm) > 0 else 0.5
+    # θ* = (c_fa + c_inv) / (c_miss + c_fa + c_inv)  — equates EC(ignore) = EC(investigate)
+    denom = cost_miss + cost_false_alarm + cost_investigation
+    threshold = (cost_false_alarm + cost_investigation) / denom if denom > 0 else 0.5
 
     action = "investigate" if p > threshold else "ignore"
 

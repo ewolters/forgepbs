@@ -195,7 +195,8 @@ def taguchi_loss(
 
     bias = (posterior.mu - target) ** 2
     variance = posterior.variance_estimate if posterior.variance_estimate < float("inf") else 0
-    uncertainty = posterior.beta / (posterior.alpha * posterior.kappa) if posterior.alpha > 0 and posterior.kappa > 0 else 0
+    # Var[μ] = β / ((α-1) × κ) for the Normal-Inverse-Gamma posterior (requires α > 1)
+    uncertainty = posterior.beta / ((posterior.alpha - 1) * posterior.kappa) if posterior.alpha > 1 and posterior.kappa > 0 else 0
 
     return TaguchiLossResult(
         expected_loss=k * (bias + variance + uncertainty),
